@@ -48,7 +48,55 @@ $countSketch = $pdo->query("SELECT COUNT(DISTINCT sketch_id) FROM sp_assignments
         </p>
     </div>
 
-    <main class="grid-menu">
+   <main class="grid-menu">
+    
+    <?php if ($countSketch > 0): ?>
+        <div class="card full-width" style="border-left: 5px solid var(--secondary); background: #1a2a1a;">
+            <h3 style="color: var(--secondary); margin-bottom: 10px;">🚀 Azioni Scaletta</h3>
+            
+            <label for="titoloShow">Titolo per la stampa:</label>
+            <select id="titoloShow" style="margin-bottom: 15px;">
+                <option value="VARIETÀ">VARIETÀ</option>
+                <option value="CABARET">CABARET</option>
+                <option value="COMMEDIA">COMMEDIA</option>
+                <option value="GUEST SHOW">GUEST SHOW</option>
+                <option value="CORRIDA">CORRIDA</option>
+            </select>
+
+            <div style="display: flex; gap: 10px;">
+                <button onclick="inviaTelegram()" class="btn btn-secondary" style="margin:0; flex:1;">
+                    📢 Invia Link
+                </button>
+                
+                <button onclick="stampaConTitolo()" class="btn" style="margin:0; flex:1; background:#fff; color:#000;">
+                    🖨️ Stampa
+                </button>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    </main>
+
+<script>
+async function inviaTelegram() {
+    if(!confirm("Inviare i link personalizzati a tutto il cast?")) return;
+    
+    try {
+        const response = await fetch('api/sendTelegram.php');
+        const data = await response.json();
+        alert("Messaggi inviati con successo: " + data.messaggi_inviati);
+    } catch (e) {
+        alert("Errore nell'invio Telegram");
+    }
+}
+
+function stampaConTitolo() {
+    const titolo = document.getElementById('titoloShow').value;
+    // Apre la pagina di stampa passando il titolo scelto come parametro URL
+    window.open('stampa_scaletta.php?titolo=' + encodeURIComponent(titolo), '_blank');
+}
+</script>
+        
         
         <a href="index.php" class="card menu-card full-width" style="border-left:none; background: linear-gradient(135deg, #6200ee, #bb86fc); color:black;">
             <span>📅</span>

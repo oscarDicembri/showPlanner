@@ -2,6 +2,7 @@
 require_once("config/db.php");
 $data = $_GET['d'] ?? date('Y-m-d');
 
+
 // Recuperiamo la serata con gli animatori raggruppati per sketch
 $sql = "SELECT s.nome AS sketch_nome, GROUP_CONCAT(an.nome SEPARATOR ', ') AS cast_nomi
         FROM sp_assignments a
@@ -42,7 +43,8 @@ $scaletta = $stmt->fetchAll();
 
     <div class="header">
         <p class="data-show">PROGRAMMA DEL <?php echo date('d/m/Y', strtotime($data)); ?></p>
-        <h1 class="titolo-show">VARIETÀ SERALE</h1> </div>
+        <h1 class="titolo-show"><?php echo htmlspecialchars($titolo); ?></h1> 
+    </div>
 
     <?php foreach ($scaletta as $index => $s): ?>
         <div class="sketch-row">
