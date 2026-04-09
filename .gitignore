@@ -1,0 +1,16 @@
+# Database e Credenziali
+config/db.php
+config/telegram_config.php
+db/connDB.php
+
+# Debug e Log
+*.log
+api/debug_log.txt
+
+# Sistema Operativo
+.DS_Store
+Thumbs.db
+
+# Cartelle Editor
+.vscode/
+.idea/

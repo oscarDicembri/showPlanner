@@ -58,9 +58,9 @@ $countSketch = $pdo->query("SELECT COUNT(DISTINCT sketch_id) FROM sp_assignments
             <select id="titoloShow" style="margin-bottom: 15px;">
                 <option value="VARIETÀ">VARIETÀ</option>
                 <option value="CABARET">CABARET</option>
-                <option value="COMMEDIA">COMMEDIA</option>
-                <option value="GUEST SHOW">GUEST SHOW</option>
-                <option value="CORRIDA">CORRIDA</option>
+                <option value="EUROVISION">EUROVISION</option>
+                <option value="MR TERRASINI">MR TERRASINI</option>
+                <option value="CINEMA STORY">CINEMA STORY</option>
             </select>
 
             <div style="display: flex; gap: 10px;">
@@ -119,7 +119,7 @@ function stampaConTitolo() {
             <strong>Database Sketch</strong>
         </a>
 
-        <a href="settings_bot.php" class="card menu-card full-width">
+        <a href="#" class="card menu-card full-width" onclick="event.preventDefault(); configuraBot();">
             <span>🤖</span>
             <strong>Configura Bot Telegram</strong>
         </a>
@@ -127,8 +127,10 @@ function stampaConTitolo() {
     </main>
 
     <footer style="margin-top:40px; text-align:center; opacity:0.5; font-size:0.8em;">
-        showPlanner v1.0 | Sviluppato per il tuo Portfolio
+        showPlanner v1.0 | Ideato e sviluppato da Oscar Dicembri
     </footer>
+
+    <script src="assets/js/admin.js"></script>
 
 </body>
 </html>

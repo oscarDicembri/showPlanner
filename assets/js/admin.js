@@ -139,3 +139,116 @@ async function salvaScaletta() {
         alert("Errore di rete o server non raggiungibile.");
     }
 }
+
+async function configuraBot() {
+    if(!confirm("Vuoi aggiornare il Webhook di Telegram con l'URL attuale?")) return;
+
+    try {
+        const response = await fetch('api/setup_bot.php');
+        const data = await response.json();
+
+        if (data.success) {
+            alert("✅ Ottimo! Webhook impostato.\n" + data.message);
+        } else {
+            alert("❌ Errore Bot: " + data.error);
+        }
+    } catch (error) {
+        console.error(error);
+        alert("🚨 Errore di rete durante la configurazione.");
+    }
+}
+
+async function deleteSketch(id) {
+    if (!confirm("Sei sicuro di voler eliminare definitivamente questo sketch?")) return;
+
+    try {
+        const response = await fetch(`api/delete_sketch.php?id=${id}`);
+        const data = await response.json();
+
+        if (data.success) {
+            alert("✅ Sketch eliminato.");
+            location.reload(); // Ricarica per aggiornare la lista
+        } else {
+            alert("❌ Errore: " + data.error);
+        }
+    } catch (e) {
+        alert("🚨 Errore di connessione.");
+    }
+}
+
+function editSketch(id) {
+    // Reindirizziamo alla pagina di creazione passandogli l'ID per la modifica
+    window.location.href = `nuovo_spettacolo.php?edit_id=${id}`;
+}
+
+async function aggiungiSketchInScaletta() {
+    const select = document.getElementById('selectSketch');
+    const sketchId = select.value;
+    const sketchNome = select.options[select.selectedIndex].text;
+
+    if (!sketchId) {
+        alert("Seleziona uno sketch prima!");
+        return;
+    }
+
+    try {
+        // 1. Chiediamo al server i dettagli (ruoli, predefiniti, oggetti)
+        const response = await fetch(`api/get_sketch_details.php?id=${sketchId}`);
+        const data = await response.json();
+
+        if (!data.success) {
+            alert("Errore nel recupero dettagli sketch");
+            return;
+        }
+
+        // 2. Creiamo il contenitore della riga in scaletta
+        const container = document.getElementById('scalettaContainer');
+        const sketchDiv = document.createElement('div');
+        sketchDiv.className = 'card item-scaletta';
+        sketchDiv.dataset.sketchId = sketchId; // Utile per il salvataggio
+        
+        // Prepariamo l'HTML dei ruoli
+        let ruoliHtml = '';
+        data.ruoli.forEach(ruolo => {
+            // Generiamo le opzioni del menù a tendina con l'animatore predefinito selezionato
+            let selectAnimatori = `<select name="animatore_assegnato[]" class="select-animatore">
+                <option value="">-- Seleziona --</option>`;
+            
+            listaAnimatori.forEach(a => {
+                // Se il nome dell'animatore nel DB corrisponde al predefinito dello sketch, lo selezioniamo
+                const isSelected = (a.nome === ruolo.default_animator) ? 'selected' : '';
+                selectAnimatori += `<option value="${a.id}" ${isSelected}>${a.nome}</option>`;
+            });
+            selectAnimatori += `</select>`;
+
+            ruoliHtml += `
+                <div class="ruolo-row">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                        <span style="flex:1;"><strong>${ruolo.nome_ruolo}</strong></span>
+                        <div style="flex:1;">${selectAnimatori}</div>
+                    </div>
+                    ${ruolo.oggetti ? `<small style="color:var(--text-secondary); display:block; margin-top:5px;">📦 Oggetti: ${ruolo.oggetti}</small>` : ''}
+                </div>
+            `;
+        });
+
+        sketchDiv.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:15px; border-bottom:1px solid #444; padding-bottom:10px;">
+                <h3 style="margin:0;">🎭 ${sketchNome}</h3>
+                <button type="button" class="btn-small btn-danger" onclick="this.closest('.card').remove()">Elimina</button>
+            </div>
+            <div class="ruoli-container">
+                ${ruoliHtml}
+            </div>
+        `;
+
+        container.appendChild(sketchDiv);
+        
+        // Reset della select principale
+        select.value = "";
+
+    } catch (error) {
+        console.error("Errore:", error);
+        alert("🚨 Errore di connessione al server.");
+    }
+}

@@ -36,7 +36,7 @@ $animatori = $pdo->query("SELECT * FROM sp_animators ORDER BY nome ASC")->fetchA
                 
                 <div style="margin-top:10px; padding-top:10px; border-top:1px solid #333;">
                     <small style="color:var(--text-secondary);">Link Personale:</small>
-                    <input type="text" readonly value="https://tuosito.altervista.org/animatore.php?t=<?php echo $a['token']; ?>" 
+                    <input type="text" readonly value="https://oscardicembri.altervista.org/showPlanner/animatore.php?t=<?php echo $a['token']; ?>" 
                            style="font-size:0.7em; padding:5px; background:#111;">
                 </div>
             </div>

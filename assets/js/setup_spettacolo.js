@@ -1,77 +1,80 @@
-let ruoloCount = 0;
+/**
+ * GESTIONE CREAZIONE/MODIFICA SPETTACOLO
+ */
 
-// Funzione per aggiungere un blocco Ruolo
+// 1. Funzione per aggiungere un nuovo blocco ruolo nel DOM
 function aggiungiRuolo() {
-    ruoloCount++;
-    const container = document.getElementById('ruoliContainer');
-    
-    const ruoloHTML = `
-        <div class="ruolo-card" id="ruolo_${ruoloCount}">
-            <h4>Ruolo #${ruoloCount}</h4>
-            <input type="text" class="nome-ruolo" placeholder="Nome Ruolo (es. Fioraia)" required>
-            
-            <input type="text" class="animatore-default" placeholder="Animatore Predefinito (es. MariaElena)">
-            
-            <label><small>Oggetti necessari (separati da virgola):</small></label>
-            <input type="text" class="oggetti-ruolo" placeholder="Es. fiori, vestito bianco, scarpe">
-            
-            <button type="button" class="btn-danger" onclick="rimuoviRuolo(${ruoloCount})">Rimuovi Ruolo</button>
-        </div>
-    `;
-    
-    container.insertAdjacentHTML('beforeend', ruoloHTML);
-}
+    const container = document.getElementById('ruoli-container');
+    if (!container) return;
 
-function rimuoviRuolo(id) {
-    document.getElementById(`ruolo_${id}`).remove();
-}
-
-// Inserisce automaticamente il primo ruolo all'apertura della pagina
-aggiungiRuolo();
-
-// Gestione del salvataggio
-document.getElementById('formNuovoSpettacolo').addEventListener('submit', async function(e) {
-    e.preventDefault(); // Evita il ricaricamento della pagina
-
-    // 1. Raccogliamo i dati
-    const payload = {
-        nome_sketch: document.getElementById('nomeSketch').value,
-        ruoli: []
-    };
-
-    const cards = document.querySelectorAll('.ruolo-card');
-    cards.forEach(card => {
-        const nomeRuolo = card.querySelector('.nome-ruolo').value;
-        const animatore = card.querySelector('.animatore-default').value;
-        const oggettiStr = card.querySelector('.oggetti-ruolo').value;
-        
-        // Trasforma la stringa "fiori, spada" in un array ["fiori", "spada"]
-        const oggettiArray = oggettiStr.split(',').map(item => item.trim()).filter(item => item !== "");
-
-        payload.ruoli.push({
-            nome: nomeRuolo,
-            default_animator: animatore,
-            oggetti: oggettiArray
-        });
+    // Costruiamo le opzioni del menù a tendina
+    let options = '<option value="">-- Seleziona Animatore (opzionale) --</option>';
+    listaAnimatori.forEach(animatore => {
+        options += `<option value="${animatore.nome}">${animatore.nome}</option>`;
     });
 
-    // 2. Inviamo a PHP
-    try {
-        const response = await fetch('api/saveNewSketch.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
+    const div = document.createElement('div');
+    div.className = 'ruolo-item card';
+    div.style.padding = '15px';
+    div.style.marginBottom = '10px';
+    div.style.borderLeft = '4px solid #007bff';
 
-        const result = await response.json();
-        
-        if (result.success) {
-            alert("Spettacolo salvato con successo!");
-            window.location.reload(); // Ricarica la pagina pulita
-        } else {
-            alert("Errore: " + result.error);
-        }
-    } catch (error) {
-        console.error("Errore di rete:", error);
+    div.innerHTML = `
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <strong>🎭 Dettagli Ruolo</strong>
+            <button type="button" onclick="this.closest('.ruolo-item').remove()" class="btn-remove btn-danger" style="padding: 2px 8px;">✖</button>
+        </div>
+        <div class="form-group" style="margin-bottom: 8px;">
+            <input type="text" name="ruolo_nome[]" placeholder="Nome Ruolo (es. Presentatore)" required style="width: 100%;">
+        </div>
+        <div class="form-group" style="margin-bottom: 8px;">
+            <select name="ruolo_animatore[]" style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #ddd;">
+                ${options}
+            </select>
+        </div>
+        <div class="form-group">
+            <input type="text" name="ruolo_oggetti[]" placeholder="Oggetti di Scena" style="width: 100%;">
+        </div>
+    `;
+    container.appendChild(div);
+}
+
+// 2. Inizializzazione al caricamento della pagina
+document.addEventListener('DOMContentLoaded', () => {
+    const container = document.getElementById('ruoli-container');
+    
+    // Se stiamo creando un nuovo sketch (container vuoto), aggiungiamo il primo campo
+    if (container && container.children.length === 0) {
+        aggiungiRuolo();
+    }
+
+    // 3. Gestione invio Form
+    const form = document.getElementById('formSketch'); // Verifica che l'ID nel PHP sia formSketch
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(form);
+            const isEdit = formData.get('id') !== "" && formData.get('id') !== null;
+            const endpoint = isEdit ? 'api/update_sketch.php' : 'api/saveNewSketch.php';
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData // Inviamo come FormData per gestire facilmente gli array ruoli[]
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert(isEdit ? "✅ Modifiche salvate!" : "✅ Sketch creato con successo!");
+                    window.location.href = 'nuovo_spettacolo.php';
+                } else {
+                    alert("❌ Errore: " + data.error);
+                }
+            } catch (error) {
+                console.error("Errore invio:", error);
+                alert("🚨 Errore di rete o database.");
+            }
+        });
     }
 });

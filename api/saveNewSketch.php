@@ -1,50 +1,38 @@
 <?php
-header('Content-Type: application/json');
 require_once("../config/db.php");
+header('Content-Type: application/json');
 
-$data = json_decode(file_get_contents("php://input"), true);
+// Leggiamo i dati dal FormData
+$nome = trim($_POST['nome'] ?? '');
+$descrizione = trim($_POST['descrizione'] ?? '');
 
-if (!isset($data['nome_sketch']) || empty($data['nome_sketch'])) {
-    echo json_encode(["error" => "Nome sketch mancante"]);
+// Array dei ruoli (arrivano come liste parallele)
+$ruoli_nomi = $_POST['ruolo_nome'] ?? [];
+$ruoli_animatori = $_POST['ruolo_animatore'] ?? [];
+$ruoli_oggetti = $_POST['ruolo_oggetti'] ?? [];
+
+if (empty($nome)) {
+    echo json_encode(["success" => false, "error" => "Il nome dello sketch è obbligatorio."]);
     exit;
 }
 
 try {
     $pdo->beginTransaction();
 
-    // 1. Inseriamo lo Sketch
-    $stmtSketch = $pdo->prepare("INSERT INTO sp_sketches (nome) VALUES (?)");
-    $stmtSketch->execute([$data['nome_sketch']]);
+    // 1. Salviamo lo Sketch
+    $stmt = $pdo->prepare("INSERT INTO sp_sketches (nome, descrizione) VALUES (?, ?)");
+    $stmt->execute([$nome, $descrizione]);
     $sketch_id = $pdo->lastInsertId();
 
-    // Prepariamo le query per i ruoli e gli oggetti
-    $stmtRole = $pdo->prepare("INSERT INTO sp_roles (sketch_id, nome_ruolo) VALUES (?, ?)"); // Nota: aggiungerai default_animator_id qui in futuro
+    // 2. Salviamo i Ruoli con animatore predefinito e oggetti
+    $stmtRuolo = $pdo->prepare("INSERT INTO sp_roles (sketch_id, nome_ruolo, default_animator, oggetti) VALUES (?, ?, ?, ?)");
     
-    // Per gli oggetti: cerchiamo se esiste già, altrimenti lo creiamo
-    $stmtCheckProp = $pdo->prepare("SELECT id FROM sp_props WHERE nome = ?");
-    $stmtInsertProp = $pdo->prepare("INSERT INTO sp_props (nome) VALUES (?)");
-    $stmtLinkProp = $pdo->prepare("INSERT INTO sp_role_props (role_id, prop_id) VALUES (?, ?)");
-
-    // 2. Cicliamo i ruoli
-    foreach ($data['ruoli'] as $ruolo) {
-        $stmtRole->execute([$sketch_id, $ruolo['nome']]);
-        $role_id = $pdo->lastInsertId();
-
-        // 3. Cicliamo gli oggetti di questo ruolo
-        foreach ($ruolo['oggetti'] as $nomeOggetto) {
-            // Controlla se l'oggetto esiste già (per evitare duplicati nel DB, es. "spada")
-            $stmtCheckProp->execute([$nomeOggetto]);
-            $prop = $stmtCheckProp->fetch();
-            
-            if ($prop) {
-                $prop_id = $prop['id'];
-            } else {
-                $stmtInsertProp->execute([$nomeOggetto]);
-                $prop_id = $pdo->lastInsertId();
-            }
-
-            // Collega l'oggetto al ruolo
-            $stmtLinkProp->execute([$role_id, $prop_id]);
+    foreach ($ruoli_nomi as $index => $nome_ruolo) {
+        $nome_ruolo = trim($nome_ruolo);
+        if ($nome_ruolo !== '') {
+            $animatore = trim($ruoli_animatori[$index] ?? '');
+            $oggetti = trim($ruoli_oggetti[$index] ?? '');
+            $stmtRuolo->execute([$sketch_id, $nome_ruolo, $animatore, $oggetti]);
         }
     }
 
@@ -53,6 +41,5 @@ try {
 
 } catch (Exception $e) {
     $pdo->rollBack();
-    echo json_encode(["error" => "Errore DB: " . $e->getMessage()]);
+    echo json_encode(["success" => false, "error" => "Errore DB: " . $e->getMessage()]);
 }
-?>
